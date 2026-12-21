@@ -13,3 +13,5 @@ Note that cBioPortal is split into a backend project (api) and a frontend projec
   (Java, Spring, ClickHouse, MongoDB)
 
 If you are interested in coordinating the development of new features, please contact cbioportal@cbioportal.org or reach out on https://slack.cbioportal.org.
+
+For incremental Clean Architecture migration specs (Spec-Driven Development for human and AI contributors), see [Architecture Migration Specs](architecture-migration/README.md).
