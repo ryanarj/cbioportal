@@ -1,5 +1,6 @@
 package org.cbioportal.legacy.persistence.mybatis;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -10,6 +11,7 @@ import org.cbioportal.legacy.AbstractLegacyTestcontainers;
 import org.cbioportal.legacy.model.GeneMolecularAlteration;
 import org.cbioportal.legacy.model.GenesetMolecularAlteration;
 import org.cbioportal.legacy.model.MolecularProfileSamples;
+import org.cbioportal.legacy.model.MrnaPercentile;
 import org.cbioportal.legacy.persistence.config.MyBatisLegacyConfig;
 import org.junit.Assert;
 import org.junit.Test;
@@ -178,6 +180,57 @@ public class MolecularDataMyBatisRepositoryTest {
       "-1.1267", "-0.5893", "-1.1506", "-1.0027", "-1.3157", ""
     };
     Assert.assertArrayEquals(expected2, molecularAlteration2.getSplitValues());
+  }
+
+  @Test
+  public void getMrnaPercentilesForSample() {
+    List<MrnaPercentile> result =
+        molecularDataMyBatisRepository.getMrnaPercentilesForSample(
+            "study_tcga_pub_mrna", "TCGA-A1-A0SD-01", List.of(208));
+
+    Assert.assertEquals(1, result.size());
+    MrnaPercentile percentile = result.get(0);
+    Assert.assertEquals("study_tcga_pub_mrna", percentile.getMolecularProfileId());
+    Assert.assertEquals("TCGA-A1-A0SD-01", percentile.getSampleId());
+    Assert.assertEquals("TCGA-A1-A0SD", percentile.getPatientId());
+    Assert.assertEquals("study_tcga_pub", percentile.getStudyId());
+    Assert.assertEquals((Integer) 208, percentile.getEntrezGeneId());
+    Assert.assertEquals(0, new BigDecimal("-0.8097").compareTo(percentile.getzScore()));
+    Assert.assertEquals(0, new BigDecimal("37.50").compareTo(percentile.getPercentile()));
+  }
+
+  @Test
+  public void getMrnaPercentilesForSampleUpperRank() {
+    List<MrnaPercentile> result =
+        molecularDataMyBatisRepository.getMrnaPercentilesForSample(
+            "study_tcga_pub_mrna", "TCGA-A1-A0SE-01", List.of(208));
+
+    Assert.assertEquals(1, result.size());
+    MrnaPercentile percentile = result.get(0);
+    Assert.assertEquals("TCGA-A1-A0SE-01", percentile.getSampleId());
+    Assert.assertEquals("TCGA-A1-A0SE", percentile.getPatientId());
+    Assert.assertEquals("study_tcga_pub", percentile.getStudyId());
+    Assert.assertEquals((Integer) 208, percentile.getEntrezGeneId());
+    Assert.assertEquals(0, new BigDecimal("0.736").compareTo(percentile.getzScore()));
+    Assert.assertEquals(0, new BigDecimal("87.50").compareTo(percentile.getPercentile()));
+  }
+
+  @Test
+  public void getMrnaPercentilesForSampleNotInProfile() {
+    List<MrnaPercentile> result =
+        molecularDataMyBatisRepository.getMrnaPercentilesForSample(
+            "study_tcga_pub_mrna", "TCGA-A1-A0SB-01", List.of(208));
+
+    Assert.assertTrue(result.isEmpty());
+  }
+
+  @Test
+  public void getMrnaPercentilesForUnknownSample() {
+    List<MrnaPercentile> result =
+        molecularDataMyBatisRepository.getMrnaPercentilesForSample(
+            "study_tcga_pub_mrna", "nonexistent_sample", List.of(208));
+
+    Assert.assertTrue(result.isEmpty());
   }
 
   private List<GeneMolecularAlteration> sortedResult(List<GeneMolecularAlteration> result) {
