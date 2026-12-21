@@ -172,7 +172,8 @@ public class CleanArchitectureArchTest {
   }
 
   private static ArchCondition<JavaClass> notDependOnLegacy(Set<String> allowlist) {
-    return new ArchCondition<>("not depend on legacy services or persistence (unless allowlisted)") {
+    return new ArchCondition<>(
+        "not depend on legacy services or persistence (unless allowlisted)") {
       @Override
       public void check(JavaClass javaClass, ConditionEvents events) {
         if (allowlist.contains(javaClass.getName())) {
