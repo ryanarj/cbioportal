@@ -7,6 +7,7 @@ import org.cbioportal.legacy.model.GeneMolecularAlteration;
 import org.cbioportal.legacy.model.GenericAssayMolecularAlteration;
 import org.cbioportal.legacy.model.GenesetMolecularAlteration;
 import org.cbioportal.legacy.model.MolecularProfileSamples;
+import org.cbioportal.legacy.model.MrnaPercentile;
 import org.cbioportal.legacy.persistence.MolecularDataRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
@@ -95,5 +96,12 @@ public class MolecularDataMyBatisRepository implements MolecularDataRepository {
       String molecularProfileId, List<String> stableIds, String projection) {
     return molecularDataMapper.getGenericAssayMolecularAlterationsIter(
         molecularProfileId, stableIds, projection);
+  }
+
+  @Override
+  public List<MrnaPercentile> getMrnaPercentilesForSample(
+      String molecularProfileId, String sampleId, List<Integer> entrezGeneIds) {
+    return molecularDataMapper.getMrnaPercentilesForSample(
+        molecularProfileId, sampleId, entrezGeneIds);
   }
 }

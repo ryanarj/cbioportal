@@ -244,4 +244,82 @@
         </where>
     </select>
 
+    <select id="getMrnaPercentilesForSample" resultType="org.cbioportal.legacy.model.MrnaPercentile">
+        WITH
+            target_sample AS (
+                SELECT
+                    gp.genetic_profile_id,
+                    gp.stable_id AS molecular_profile_id,
+                    cs.cancer_study_identifier AS study_id,
+                    s.stable_id AS sample_id,
+                    p.stable_id AS patient_id,
+                    indexOf(splitByChar(',', gps.ordered_sample_list), toString(s.internal_id)) AS sample_idx
+                FROM genetic_profile gp
+                INNER JOIN cancer_study cs ON gp.cancer_study_id = cs.cancer_study_id
+                INNER JOIN patient p ON p.cancer_study_id = cs.cancer_study_id
+                INNER JOIN sample s ON s.patient_id = p.internal_id
+                INNER JOIN genetic_profile_samples gps ON gps.genetic_profile_id = gp.genetic_profile_id
+                WHERE gp.stable_id = #{molecularProfileId}
+                  AND s.stable_id = #{sampleId}
+                LIMIT 1
+            ),
+            gene_values AS (
+                SELECT
+                    ts.molecular_profile_id,
+                    ts.study_id,
+                    ts.sample_id,
+                    ts.patient_id,
+                    g.entrez_gene_id,
+                    splitByChar(',', ga.`values`) AS raw_values,
+                    ts.sample_idx
+                FROM genetic_alteration ga
+                INNER JOIN target_sample ts ON ga.genetic_profile_id = ts.genetic_profile_id
+                INNER JOIN gene g ON ga.genetic_entity_id = g.genetic_entity_id
+                WHERE ts.sample_idx > 0
+                  <if test="entrezGeneIds != null and !entrezGeneIds.isEmpty()">
+                  AND g.entrez_gene_id IN
+                      <foreach item="item" collection="entrezGeneIds" open="(" separator="," close=")">#{item}</foreach>
+                  </if>
+            ),
+            scored AS (
+                SELECT
+                    molecular_profile_id,
+                    study_id,
+                    sample_id,
+                    patient_id,
+                    entrez_gene_id,
+                    accurateCastOrNull(raw_values[sample_idx], 'Float64') AS target_val,
+                    arrayMap(
+                        x -> assumeNotNull(x),
+                        arrayFilter(
+                            x -> isNotNull(x) AND NOT isNaN(x),
+                            arrayMap(v -> accurateCastOrNull(v, 'Float64'), raw_values)
+                        )
+                    ) AS numeric_values
+                FROM gene_values
+            )
+        SELECT
+            molecular_profile_id AS "molecularProfileId",
+            sample_id AS "sampleId",
+            patient_id AS "patientId",
+            study_id AS "studyId",
+            entrez_gene_id AS "entrezGeneId",
+            multiIf(
+                assumeNotNull(target_val) = 0,
+                '0',
+                abs(assumeNotNull(target_val)) &lt; 0.0001,
+                concat(
+                    toString(round(assumeNotNull(target_val) / pow(10, floor(log10(abs(assumeNotNull(target_val))))), 3)),
+                    'e',
+                    toString(floor(log10(abs(assumeNotNull(target_val)))))
+                ),
+                toString(round(assumeNotNull(target_val), 4))
+            ) AS "zScore",
+            round((arrayCount(x -> x &lt;= assumeNotNull(target_val), numeric_values) / length(numeric_values)) * 100, 2) AS "percentile"
+        FROM scored
+        WHERE isNotNull(target_val)
+          AND NOT isNaN(target_val)
+          AND length(numeric_values) > 0
+    </select>
+
 </mapper>

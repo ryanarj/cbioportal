@@ -2,11 +2,13 @@ package org.cbioportal.legacy.persistence.mybatis;
 
 import java.util.List;
 import java.util.Set;
+import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.cursor.Cursor;
 import org.cbioportal.legacy.model.GeneMolecularAlteration;
 import org.cbioportal.legacy.model.GenericAssayMolecularAlteration;
 import org.cbioportal.legacy.model.GenesetMolecularAlteration;
 import org.cbioportal.legacy.model.MolecularProfileSamples;
+import org.cbioportal.legacy.model.MrnaPercentile;
 
 public interface MolecularDataMapper {
 
@@ -34,4 +36,9 @@ public interface MolecularDataMapper {
 
   Cursor<GenericAssayMolecularAlteration> getGenericAssayMolecularAlterationsIter(
       String molecularProfileId, List<String> stableIds, String projection);
+
+  List<MrnaPercentile> getMrnaPercentilesForSample(
+      @Param("molecularProfileId") String molecularProfileId,
+      @Param("sampleId") String sampleId,
+      @Param("entrezGeneIds") List<Integer> entrezGeneIds);
 }

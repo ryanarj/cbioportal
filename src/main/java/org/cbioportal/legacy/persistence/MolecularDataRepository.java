@@ -7,6 +7,7 @@ import org.cbioportal.legacy.model.GeneMolecularAlteration;
 import org.cbioportal.legacy.model.GenericAssayMolecularAlteration;
 import org.cbioportal.legacy.model.GenesetMolecularAlteration;
 import org.cbioportal.legacy.model.MolecularProfileSamples;
+import org.cbioportal.legacy.model.MrnaPercentile;
 import org.springframework.cache.annotation.Cacheable;
 
 public interface MolecularDataRepository {
@@ -59,4 +60,7 @@ public interface MolecularDataRepository {
 
   Iterable<GenericAssayMolecularAlteration> getGenericAssayMolecularAlterationsIterable(
       String molecularProfileId, List<String> stableIds, String projection);
+
+  List<MrnaPercentile> getMrnaPercentilesForSample(
+      String molecularProfileId, String sampleId, List<Integer> entrezGeneIds);
 }

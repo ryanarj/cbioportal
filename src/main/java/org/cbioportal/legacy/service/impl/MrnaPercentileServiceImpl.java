@@ -1,17 +1,10 @@
 package org.cbioportal.legacy.service.impl;
 
-import java.math.BigDecimal;
-import java.util.ArrayList;
+import java.math.RoundingMode;
 import java.util.List;
-import java.util.stream.Collectors;
-import org.apache.commons.lang3.math.NumberUtils;
-import org.apache.commons.math3.stat.ranking.NaNStrategy;
-import org.apache.commons.math3.stat.ranking.NaturalRanking;
-import org.apache.commons.math3.stat.ranking.TiesStrategy;
-import org.cbioportal.legacy.model.GeneMolecularData;
 import org.cbioportal.legacy.model.MolecularProfile;
 import org.cbioportal.legacy.model.MrnaPercentile;
-import org.cbioportal.legacy.service.MolecularDataService;
+import org.cbioportal.legacy.persistence.MolecularDataRepository;
 import org.cbioportal.legacy.service.MolecularProfileService;
 import org.cbioportal.legacy.service.MrnaPercentileService;
 import org.cbioportal.legacy.service.exception.MolecularProfileNotFoundException;
@@ -21,11 +14,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class MrnaPercentileServiceImpl implements MrnaPercentileService {
 
-  @Autowired private MolecularDataService molecularDataService;
+  @Autowired private MolecularDataRepository molecularDataRepository;
   @Autowired private MolecularProfileService molecularProfileService;
-
-  private NaturalRanking naturalRanking =
-      new NaturalRanking(NaNStrategy.REMOVED, TiesStrategy.MAXIMUM);
 
   @Override
   public List<MrnaPercentile> fetchMrnaPercentile(
@@ -34,43 +24,14 @@ public class MrnaPercentileServiceImpl implements MrnaPercentileService {
 
     validateMolecularProfile(molecularProfileId);
 
-    List<GeneMolecularData> allMolecularDataList =
-        molecularDataService.fetchMolecularData(molecularProfileId, null, entrezGeneIds, "SUMMARY");
+    List<MrnaPercentile> mrnaPercentileList =
+        molecularDataRepository.getMrnaPercentilesForSample(
+            molecularProfileId, sampleId, entrezGeneIds);
 
-    List<GeneMolecularData> molecularDataList =
-        allMolecularDataList.stream()
-            .filter(g -> g.getSampleId().equals(sampleId))
-            .collect(Collectors.toList());
-
-    List<MrnaPercentile> mrnaPercentileList = new ArrayList<>();
-    for (GeneMolecularData molecularData : molecularDataList) {
-      if (NumberUtils.isNumber(molecularData.getValue())) {
-        MrnaPercentile mrnaPercentile = new MrnaPercentile();
-        mrnaPercentile.setEntrezGeneId(molecularData.getEntrezGeneId());
-        mrnaPercentile.setSampleId(sampleId);
-        mrnaPercentile.setPatientId(molecularData.getPatientId());
-        mrnaPercentile.setStudyId(molecularData.getStudyId());
-        mrnaPercentile.setMolecularProfileId(molecularProfileId);
-        mrnaPercentile.setzScore(new BigDecimal(molecularData.getValue()));
-
-        List<GeneMolecularData> molecularDataListOfGene =
-            allMolecularDataList.stream()
-                .filter(
-                    g ->
-                        g.getEntrezGeneId().equals(molecularData.getEntrezGeneId())
-                            && NumberUtils.isNumber(g.getValue()))
-                .collect(Collectors.toList());
-
-        double[] values =
-            molecularDataListOfGene.stream()
-                .mapToDouble(g -> Double.parseDouble(g.getValue()))
-                .toArray();
-        double[] ranks = naturalRanking.rank(values);
-        double rank = ranks[molecularDataListOfGene.indexOf(molecularData)];
-        double percentile = (rank / ranks.length) * 100;
+    for (MrnaPercentile mrnaPercentile : mrnaPercentileList) {
+      if (mrnaPercentile.getPercentile() != null) {
         mrnaPercentile.setPercentile(
-            BigDecimal.valueOf(percentile).setScale(2, BigDecimal.ROUND_HALF_UP));
-        mrnaPercentileList.add(mrnaPercentile);
+            mrnaPercentile.getPercentile().setScale(2, RoundingMode.HALF_UP));
       }
     }
 
