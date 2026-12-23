@@ -248,7 +248,7 @@
         WITH
             target_sample AS (
                 SELECT
-                    gp.genetic_profile_id,
+                    gp.genetic_profile_id AS genetic_profile_id,
                     gp.stable_id AS molecular_profile_id,
                     cs.cancer_study_identifier AS study_id,
                     s.stable_id AS sample_id,
@@ -265,13 +265,13 @@
             ),
             gene_values AS (
                 SELECT
-                    ts.molecular_profile_id,
-                    ts.study_id,
-                    ts.sample_id,
-                    ts.patient_id,
-                    g.entrez_gene_id,
+                    ts.molecular_profile_id AS molecular_profile_id,
+                    ts.study_id AS study_id,
+                    ts.sample_id AS sample_id,
+                    ts.patient_id AS patient_id,
+                    g.entrez_gene_id AS entrez_gene_id,
                     splitByChar(',', ga.`values`) AS raw_values,
-                    ts.sample_idx
+                    ts.sample_idx AS sample_idx
                 FROM genetic_alteration ga
                 INNER JOIN target_sample ts ON ga.genetic_profile_id = ts.genetic_profile_id
                 INNER JOIN gene g ON ga.genetic_entity_id = g.genetic_entity_id
@@ -292,7 +292,7 @@
                     arrayMap(
                         x -> assumeNotNull(x),
                         arrayFilter(
-                            x -> isNotNull(x) AND NOT isNaN(x),
+                            x -> ifNull(NOT isNaN(x), 0),
                             arrayMap(v -> accurateCastOrNull(v, 'Float64'), raw_values)
                         )
                     ) AS numeric_values
