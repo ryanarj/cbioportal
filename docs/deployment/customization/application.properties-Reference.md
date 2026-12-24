@@ -397,26 +397,17 @@ ensembl.transcript_url=
 
 The default setting is `https://ensembl.org/homo_sapiens/Transcript/Summary?t=<%= transcriptId %>`. The `<%= transcriptId %>` is substituted by the frontend code into respective transcript ID.
 
-## Segment File URL
-
-This is a root URL to where segment files can be found. This is used when you want to provide segment file viewing via external tools such as [IGV](https://www.broadinstitute.org/igv/).
-
-```
-segfile.url=
-```
-
 ## Bitly API Username and Key
 
-The following properties are used to provide shortened bookmarks to the cBioPortal:
+To shorten the links people share from the results and study view pages, set a Bitly access token:
 
 ```
-bitly.user=
-bitly.api_key=
+bitly.access.token=
 ```
 
-To obtain a bitly username and key, first register at: https://bitly.com/
+To get a token, register at https://bitly.com/ and create an access token in your account settings. See the [Bitly API documentation](https://dev.bitly.com/) for details.
 
-Then, go to: https://bitly.com/a/your\_api\_key
+**Note:** The frontend calls the Bitly API directly with this token, so the token is sent to every visitor's browser through `/config_service`. Use a token from a Bitly account that is only used for link shortening.
 
 **Note:** If you are developing on a local machine, and using localhost, the bitly URL shortening service will not work. This is because bitly will not shorten URLs for localhost. Once you deploy to your final server, the issue should go away.
 
@@ -432,26 +423,9 @@ When the following property is defined, Google Analytics will track site usage.
 google_analytics_profile_id
 ```
 
-## Password Authentication
+## Google Sign-In
 
-The portal supports password authentication via Google+. Before you start you need to setup a google account that will own the authentication API. Follow https://developers.google.com/identity/sign-in/web/devconsole-project to get clientID and secret. Fill it in application.properties:
-
-```
-googleplus.consumer.key=195047654890-499gl89hj65j8d2eorqe0jvjnfaxcln0.apps.googleusercontent.com
-googleplus.consumer.secret=2jCfg4SPWdGfXF44WC588dK
-```
-
-(note: these are just examples, you need to get your own) You will also need to go to "Google+ API" and click Enable button. In case of problems make sure to enable DEBUG logging for org.springframework.social and org.springframework.security.web.authentication.
-
-To activate password authentication follow the [Deployment with authentication steps](/legacy/deployment/deploy-without-docker/Deploying.md#with-authentication) and set `authenticate=googleplus`.
-
-In addition, set this property in `application.properties`:
-
-```
-app.name=cbioportal
-```
-
-app.name should be set to the name of the portal instance referenced in the "AUTHORITY" column of the "AUTHORITIES" table. See the [User Authorization](../authorization-and-authentication/User-Authorization.md) for more information.
+Google sign-in is configured through OAuth2: see [Google OAuth2 Client/Login Configuration](security.properties-Reference.md#google-oauth2-clientlogin-configuration). For the `app.name` property, which matches users to their authorities, see [User Authorization](../authorization-and-authentication/User-Authorization.md).
 
 ## OncoKB integration
 
@@ -541,6 +515,21 @@ wsi.tile_server.url=https://cbioportal.example.org/wsi
 
 If this property is unset, the viewer is hidden.
 
+To show an image-use notice at the top of the viewer's Details sidebar, set
+`wsi.image_notice`. The first sentence is shown in bold. Users can dismiss the
+notice; the dismissal is remembered in their browser until the text changes.
+
+```properties
+wsi.image_notice=Pathology images are for research use only. Please contact the Department of Pathology before using them in a publication.
+```
+
+If this property is unset, no notice is shown.
+
+`application.properties` is read as ISO-8859-1, so write any other character
+as a `\uXXXX` escape: `\u2014` for an em dash, `\u201c` and `\u201d` for
+curly quotes. To choose where the bold lead ends, for example when it ends in
+a single letter ("Cohort A."), put a blank line (`\n\n`) after it.
+
 The study's clinical files can also carry six slide-count attributes, which
 the Study View shows: `WSI_{SAMPLE,PATIENT}_SLIDE_COUNT` and the part- and
 block-matched `WSI_{SAMPLE,PATIENT}_{PART,BLOCK}_MATCHED_SLIDE_COUNT`
@@ -589,7 +578,7 @@ oncoprint.custom_driver_annotation.tiers.menu_description=Custom driver tiers
 
 **Automatic selection of OncoKB, hotspots and custom annotations**
 
-OncoKB and Hotspots are by default automatically selected as annotation source, if `show.oncokb` and `show.hotspots` are set to `true`. To add automatic selection of custom driver or custom driver tiers annotations, set the respective property to `true`. Default is `false`.
+OncoKB and Hotspots are by default automatically selected as annotation source, if `show.oncokb` and `show.hotspot` are set to `true`. To add automatic selection of custom driver or custom driver tiers annotations, set the respective property to `true`. Default is `false`.
 
 ```
 oncoprint.custom_driver_annotation.binary.default=true|false
@@ -670,14 +659,14 @@ This gene set will add the following in the query box:
 
 cBioPortal is supported on the backend with Ehcache or Redis. These caches are configurable from within application.properties through the following properties.
 
-The cache type is set using `persistence.cache_type`. Valid values are `no-cache`, `redis` (redis), `ehache-heap` (ehcache heap-only), `ehache-disk` (ehcache disk-only), and `ehache-hybrid` (ehcache disk + heap). By default, `persistence.cache_type` is set to `no-cache` which disables the cache. When the cache is disabled, no responses will be stored in the cache.
+The cache type is set using `persistence.cache_type`. Valid values are `no-cache`, `redis` (redis), `ehcache-heap` (ehcache heap-only), `ehcache-disk` (ehcache disk-only), and `ehcache-hybrid` (ehcache disk + heap). By default, `persistence.cache_type` is set to `no-cache` which disables the cache. When the cache is disabled, no responses will be stored in the cache.
 
 :warning: the 'redis' caching option will likely cause a conflict when installing the portal in a Tomcat installation which uses redisson for session management. If you plan to deploy cbioportal to such a system, avoid the 'redis' caching option for `persistence.cache_type` and be sure to build cbioportal.war with the maven option `-Dexclude-redisson` (see [Building with Maven](/legacy/deployment/deploy-without-docker/Build-from-Source.md#building-with-maven)).
 
 > ⚠️ **Legacy (pre-v7):** This note describes a standalone-Tomcat WAR deployment. v7 ships an executable jar (`<packaging>jar</packaging>`) and no longer defines the `-Dexclude-redisson` build flag, so this workaround does not apply to a v7 Docker deployment. Left here pending confirmation of the equivalent v7 guidance.
 
 ```
-persistence.cache_type=[no-cache or ehache-heap or ehcache-disk or ehcache-hybrid or redis]
+persistence.cache_type=[no-cache or ehcache-heap or ehcache-disk or ehcache-hybrid or redis]
 ```
 
 Logged metrics and additional information such as cache size and cached keys are available through an optional endpoint. The optional endpoint is turned off by default but can be turned on by setting `cache.statistics_endpoint_enabled` to true.
@@ -738,7 +727,7 @@ For more information on Redis, refer to the official documentation [here](https:
 
 ### Ehcache
 
-To cache with Ehcache set `persistence.cache_type` to `ehache-heap` (ehcache heap-only), `ehache-disk` (ehcache disk-only), or `ehache-hybrid` (ehcache disk + heap).
+To cache with Ehcache set `persistence.cache_type` to `ehcache-heap` (ehcache heap-only), `ehcache-disk` (ehcache disk-only), or `ehcache-hybrid` (ehcache disk + heap).
 
 Ehcache initializes caches using a template found in an Ehcache xml configuration file. When caching is enabled, set `ehcache.xml_configuration` to the name of the Ehcache xml configuration file. The default provided is `ehcache.xml`; to change the cache template, directly edit this file. Alternatively, you can create your own Ehcache xml configuration file, place it under `/persistence/persistence-api/src/main/resources/` and set `ehcache.xml_configuration` to `/[Ehcache xml configuration filename]`.
 
